@@ -88,18 +88,22 @@ type ProcessFinder interface {
 type Source struct {
 	Processes ProcessFinder
 	Store     Store
-	// dataDir is ZCode's own folder, ~/.zcode: the copies its automations
-	// work in and the processes it runs for itself there get no card.
-	dataDir string
+	// dataDir is ZCode's own folder, ~/.zcode: the processes it runs for
+	// itself and the folders its plumbing works in there get no card. The
+	// desktop app's workspaces (~/.zcode/workspace/...) are the exception:
+	// that is where its real sessions run.
+	dataDir      string
+	workspaceDir string
 }
 
 // NewSource returns a Source for the ZCode installation of the user whose
 // home directory is home.
 func NewSource(home string, processes ProcessFinder) *Source {
 	return &Source{
-		Processes: processes,
-		Store:     SQLiteStore{Path: DefaultDatabasePath(home)},
-		dataDir:   filepath.Join(home, ".zcode"),
+		Processes:    processes,
+		Store:        SQLiteStore{Path: DefaultDatabasePath(home)},
+		dataDir:      filepath.Join(home, ".zcode"),
+		workspaceDir: filepath.Join(home, ".zcode", "workspace"),
 	}
 }
 
@@ -127,8 +131,11 @@ func (s *Source) Sessions(ctx context.Context, now time.Time) ([]agent.Session, 
 	var errs []error
 	seen := make(map[string]bool)
 	for _, p := range procs {
-		if p.Dir == "" || seen[p.Dir] || !isSession(p) || within(p.Dir, s.dataDir) {
-			continue // one look per folder; the app's plumbing is not a session
+		if p.Dir == "" || seen[p.Dir] || !isSession(p) {
+			continue // one look per folder
+		}
+		if within(p.Dir, s.dataDir) && !within(p.Dir, s.workspaceDir) {
+			continue // the app's plumbing is not a session; its workspaces are
 		}
 		seen[p.Dir] = true
 		cards, err := s.cards(ctx, p, now)

@@ -104,7 +104,7 @@ var errBusy = errors.New("database is locked")
 
 // source builds a Source over the given processes and store.
 func source(procs fakeProcesses, store Store) *Source {
-	return &Source{Processes: procs, Store: store, dataDir: dataDir}
+	return &Source{Processes: procs, Store: store, dataDir: dataDir, workspaceDir: dataDir + "/workspace"}
 }
 
 func TestSessions(t *testing.T) {
@@ -218,15 +218,28 @@ func TestSessions(t *testing.T) {
 			want:    []agent.Status{agent.StatusWorking},
 		},
 		{
-			name: "a folder in ZCode's own data dir is not a session",
+			name: "a folder in ZCode's own data dir is not a session, but a workspace is",
 			procs: fakeProcesses{
 				cli(30, dataDir, opened),                                     // the app's runner
-				cli(31, dataDir+"/workspace/1794155162721-1b0acec4", opened), // an automation copy
+				cli(31, dataDir+"/cli", opened),                              // its database folder
+				cli(32, dataDir+"/plugin-workspace", opened),                 // the plugin host's own
+				cli(33, dataDir+"/workspace/1794155162721-1b0acec4", opened), // a desktop workspace
 				api,
 			},
-			store:   history,
-			wantIDs: []string{"zcode:s-api"},
-			want:    []agent.Status{agent.StatusWorking},
+			store: fakeStore{
+				sessions: map[string][]Session{
+					"/w/api": {conversation("s-api", now.Add(-10*time.Second))},
+					dataDir + "/workspace/1794155162721-1b0acec4": {
+						conversation("s-ws", now.Add(-5*time.Second)),
+					},
+				},
+				inputs: map[string]Input{
+					"s-api": {SentAt: now.Add(-10 * time.Second)},
+					"s-ws":  {SentAt: now.Add(-5 * time.Second)},
+				},
+			},
+			wantIDs: []string{"zcode:s-api", "zcode:s-ws"},
+			want:    []agent.Status{agent.StatusWorking, agent.StatusWorking},
 		},
 		{
 			name: "the binary itself is a session, without a command line",
