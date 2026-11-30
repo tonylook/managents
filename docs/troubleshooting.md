@@ -47,8 +47,9 @@ The helper's log is `~/Library/Logs/managents.log` on macOS (also in Console.app
   which it names `ZCode Helper` and whose process title it rewrites to `zcode-cli`) and
   `~/.zcode/cli/db/db.sqlite`, which records every conversation of the folder: each open conversation gets a card.
   A session is matched by the folder its process runs in, so start ZCode from the project folder. A conversation
-  ZCode has not written to for five minutes is not shown, and sessions ZCode runs for itself, anywhere under
-  `~/.zcode`, are not shown either.
+  ZCode has not written to for five minutes is not shown, and sessions ZCode runs for itself elsewhere under
+  `~/.zcode` are not shown either — the desktop app's workspaces (`~/.zcode/workspace/...`) are the exception,
+  they show like any other folder.
 - The service runs as **you**, with your home folder. A display attached to a Mac where another user's service holds
   the port shows that user's agents (see "Several users").
 

@@ -122,6 +122,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **ZCode: the desktop app's workspaces show again.** ZCode 4.0 runs its desktop sessions in user workspaces under
+  `~/.zcode/workspace/...`, which the detector's own-data-dir rule silently hid as app-internal sessions; only the
+  rest of `~/.zcode` (the database folder, the plugin host's own workspace) is treated as plumbing now, and
+  workspace folders show like any other project.
 - **OpenCode: skip ACP agent processes.** `opencode acp` processes spawned by IDEs (e.g. JetBrains) are no longer shown as sessions; only real user sessions appear.
 
 ### Added
